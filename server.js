@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import tictactoe from './routes/tictactoe.route.js'
+import user from './routes/user.route.js'
 
 
 const app = new Hono();
@@ -11,7 +12,7 @@ app.use(async function (c, next) {
   console.log(c.req.method, c.req.path, Date.now() - start, 'ms');
 });
 
-
+app.route('/api/user', user)
 app.route('/api/tictactoe', tictactoe)
 
 app.onError(function (err, c) {

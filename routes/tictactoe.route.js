@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 
-import { createNewTicTacToeGame, retrieveTicTacToeGameById, getGamesByStatus, updateGameStatus } from "../db/model/tictactoe.model.js";
+import { createNewTicTacToeGame, retrieveTicTacToeGameById, getGamesByStatus, updateGameStatus, retrieveAllTicTacToeGames, updateGameState } from "../db/model/tictactoe.model.js";
+
 
 
 const app = new Hono();
@@ -15,6 +16,40 @@ const inMemoryDatabase = [
     randomNumberGenerator()
 ]
 
+/*
+    status: 'done',
+    board: 3X3 grid,
+    turn: 'X',
+    createdAt: new Date(),
+*/
+
+// POST localhost:3000/api/tictactoe/{gameId}/move
+app.post('/:gameId/move', async function(context) {
+    const gameId = context.req.param('gameId')
+    const body = await context.req.json();
+    const { xPosition, yPosition}  = body; 
+    const gameEntry = await retrieveTicTacToeGameById(gameId);
+
+    console.log(body)
+    console.log(gameEntry)
+    // validate gameEntry exists
+    // validate this is a legal move
+    console.log(xPosition, yPosition, "POSITIONS")
+    console.log("BOARD", gameEntry.board)
+    gameEntry.board[xPosition][yPosition] = gameEntry.turn
+    if(gameEntry.turn === 'X') {
+        gameEntry.turn = 'O'
+    } else {
+        gameEntry.turn = 'X'
+    }
+    // check if game is over to update status
+    const dbUpdateStatus = await updateGameState(gameId, gameEntry.board, gameEntry.status, gameEntry.turn)
+
+
+    return context.text('Successfully updated entry');
+
+})
+
 //. /api/user/hunter12/games/123/move/456
 
 //localhost:3000/api/tictactoe?filter=even/oddd
@@ -23,12 +58,15 @@ app.get('/', async function (context) {
     let filter = context.req.query('filter')
 
 
+    let dbResponse = undefined;
 
-    if(filter !== 'waiting' && filter !== 'done') {
-        return context.text('Add valid repsonse later :/')
+    if(filter === 'waiting' || filter == 'done') {
+        dbResponse = await getGamesByStatus(filter);
+
+    } else {
+        dbResponse = await retrieveAllTicTacToeGames();
     }
 
-    const dbResponse = await getGamesByStatus(filter);
 
     return context.json(dbResponse)
     // let filter = context.req.query('filter');
@@ -94,6 +132,8 @@ app.get('/:id', async function(c) {
     return c.json(response);
 
 })
+
+
 
 app.post('/', async function(c) {
 

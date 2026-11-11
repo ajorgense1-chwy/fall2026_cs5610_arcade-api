@@ -35,6 +35,15 @@ export async function retrieveTicTacToeGameById(id) {
 
 }
 
+export async function updateGameState(id, board, status, turn){ 
+  await collection.updateOne(
+  { _id: new ObjectId(id) },
+  {
+    $set: { board: board, status: status, turn: turn },
+  }
+);
+}
+
 export async function getGamesByStatus(status) {
   return await collection.find({
     status: status
@@ -48,6 +57,9 @@ export async function updateGameStatus(id, status){
     $set: { status: status },
   }
 );
+}
 
+export async function retrieveAllTicTacToeGames() {
+  return collection.find().toArray()
 }
 
