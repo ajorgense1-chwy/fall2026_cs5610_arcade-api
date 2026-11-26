@@ -16,12 +16,13 @@ function createBoard() {
 
 }
 
-export async function createNewTicTacToeGame() {
+export async function createNewTicTacToeGame(username) {
   const result = await collection.insertOne({
     status: 'done',
     board: createBoard(),
     turn: 'X',
     createdAt: new Date(),
+    creator: username
   });
   return result.insertedId;
 }
@@ -32,7 +33,6 @@ export async function retrieveTicTacToeGameById(id) {
       _id: new ObjectId(id)
     }
   )
-
 }
 
 export async function updateGameState(id, board, status, turn){ 
@@ -42,6 +42,12 @@ export async function updateGameState(id, board, status, turn){
     $set: { board: board, status: status, turn: turn },
   }
 );
+}
+
+export async function getGamesByUsername(username) {
+  return await collection.find({
+    creator: username
+  }).toArray();
 }
 
 export async function getGamesByStatus(status) {

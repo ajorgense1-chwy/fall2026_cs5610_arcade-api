@@ -26,10 +26,7 @@ export async function findUserById(id) {
 export async function findUserByUsername(username) {
     return await userCollection.findOne({
         username: username
-    },
-    { projection: {
-            password: 0
-    }})
+    })
 }
 
 export async function findUsersThatAreMissingCreatedDate() {

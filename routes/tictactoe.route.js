@@ -1,6 +1,9 @@
 import { Hono } from "hono";
 
-import { createNewTicTacToeGame, retrieveTicTacToeGameById, getGamesByStatus, updateGameStatus, retrieveAllTicTacToeGames, updateGameState } from "../db/model/tictactoe.model.js";
+import { createNewTicTacToeGame, retrieveTicTacToeGameById, getGamesByStatus, updateGameStatus, retrieveAllTicTacToeGames, updateGameState, getGamesByUsername } from "../db/model/tictactoe.model.js";
+import { getSession } from "../db/model/sessions.model.js";
+import { getCookie } from "hono/cookie";
+import { verify } from "hono/jwt";
 
 
 
@@ -30,12 +33,12 @@ app.post('/:gameId/move', async function(context) {
     const { xPosition, yPosition}  = body; 
     const gameEntry = await retrieveTicTacToeGameById(gameId);
 
-    console.log(body)
-    console.log(gameEntry)
-    // validate gameEntry exists
-    // validate this is a legal move
-    console.log(xPosition, yPosition, "POSITIONS")
-    console.log("BOARD", gameEntry.board)
+    // console.log(body)
+    // console.log(gameEntry)
+    // // validate gameEntry exists
+    // // validate this is a legal move
+    // console.log(xPosition, yPosition, "POSITIONS")
+    // console.log("BOARD", gameEntry.board)
     gameEntry.board[xPosition][yPosition] = gameEntry.turn
     if(gameEntry.turn === 'X') {
         gameEntry.turn = 'O'
@@ -56,16 +59,38 @@ app.post('/:gameId/move', async function(context) {
 // -> { filter: odd}
 app.get('/', async function (context) {
     let filter = context.req.query('filter')
+    const token = getCookie(context, "token");
+    // const sessionId = getCookie(context, "sessionId");
 
 
-    let dbResponse = undefined;
+    // const sessionData = await getSession(sessionId);
+    // make sure session data and ID exists
 
-    if(filter === 'waiting' || filter == 'done') {
-        dbResponse = await getGamesByStatus(filter);
+    if (!token) return context.text("Missing user cookies", 401);
 
-    } else {
-        dbResponse = await retrieveAllTicTacToeGames();
+    console.log(token);
+    let username;
+    try {
+        const payload = await verify(token, "banana2", 'HS256');
+        console.log("payload, ", payload )
+        username = payload.username;
+    } catch (err) {
+        console.log("unable to find username")
+      return context.json({message: "Invalid token"}, 401);
     }
+
+    // const username = sessionData.username;
+
+    console.log(token);
+    console.log(username);
+    let dbResponse = await getGamesByUsername(username)
+
+    // if(filter === 'waiting' || filter == 'done') {
+    //     dbResponse = await getGamesByStatus(filter);
+
+    // } else {
+    //     dbResponse = await retrieveAllTicTacToeGames();
+    // }
 
 
     return context.json(dbResponse)
@@ -145,11 +170,21 @@ app.post('/', async function(c) {
 
     // inMemoryDatabase.push(newNumber)
 
-    const newGameId = await createNewTicTacToeGame()
+
+    const sessionId = getCookie(c, 'sessionId');
+    const sessionData = await getSession(sessionId);
+
+    console.log(sessionId)
+    console.log(sessionData)
+    const username = sessionData.username;
+    const newGameId = await createNewTicTacToeGame(username)
+
 
     c.status(201);
 
-    return c.text(newGameId)
+    return c.json({
+        newGameId: newGameId
+    })
 })
 
 app.delete('/:index', async function(c) {

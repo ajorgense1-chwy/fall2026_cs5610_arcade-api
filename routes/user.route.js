@@ -1,6 +1,9 @@
 // /api/user
 import { Hono } from "hono";
 import { createNewUser, findUserById, findUserByUsername, findUsersThatAreMissingCreatedDate } from '../db/model/user.model.js'
+import { createNewSession, deleteSession } from "../db/model/sessions.model.js";
+import { getCookie } from "hono/cookie";
+import { sign } from "hono/jwt";
 
 const app = new Hono();
 
@@ -17,9 +20,44 @@ const userDB = {
     }
 }
 
+
+// POST http://localhost:3000/api/user/login
+// body -> username/password
+
+app.post('/login', async function(context) {
+    const body = await context.req.json();
+    const username = body.username;
+    const password = body.password;
+
+    // TODO validate data
+    const userDBData = await findUserByUsername(username);
+
+    
+
+    if(userDBData.password === password) {
+        const token = await sign({username: username, exp: Math.floor(Date.now() / 1000) + 60 * 600}, "banana2")
+        return context.json({ token }, 200);
+
+        // const sessionId = await createNewSession(username)
+        // return context.json({
+        //     sessionId: sessionId
+        // }, 200)
+    }
+
+    return context.text("Invalid username and password pair", 401);
+
+})
+
+// POST http://localhost:3000/api/user/logout
+app.post('/logout', async function(context) {
+    const sessionid = getCookie(context, "sessionId");
+    await deleteSession(sessionid);
+    return context.json({ ok: true }, 200)
+})
+
 // GET http://localhost:3000/api/user/?missingDate=true
 app.get('/', async function(context) {
-    const lookForMissingDate = context.req.query('missingDate');
+    // const lookForMissingDate = context.req.query('missingDate');
 
     if(lookForMissingDate === 'true') {
         const dbResponse = await findUsersThatAreMissingCreatedDate()
