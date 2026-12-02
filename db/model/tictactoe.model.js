@@ -18,11 +18,13 @@ function createBoard() {
 
 export async function createNewTicTacToeGame(username) {
   const result = await collection.insertOne({
-    status: 'done',
+    status: 'waiting',
     board: createBoard(),
     turn: 'X',
     createdAt: new Date(),
-    creator: username
+    creator: username, // X
+    opponent: null, // O
+    winner: null
   });
   return result.insertedId;
 }
