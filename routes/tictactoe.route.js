@@ -71,7 +71,7 @@ app.get('/', async function (context) {
     console.log(token);
     let username;
     try {
-        const payload = await verify(token, "banana2", 'HS256');
+        const payload = await verify(token, process.env.JWT_SECRET, 'HS256');
         console.log("payload, ", payload )
         username = payload.username;
     } catch (err) {
@@ -171,12 +171,15 @@ app.post('/', async function(c) {
     // inMemoryDatabase.push(newNumber)
 
 
-    const sessionId = getCookie(c, 'sessionId');
-    const sessionData = await getSession(sessionId);
-
-    console.log(sessionId)
-    console.log(sessionData)
-    const username = sessionData.username;
+    // read the username from the login token, like GET / does
+    const token = getCookie(c, 'token');
+    let username;
+    try {
+        const payload = await verify(token, process.env.JWT_SECRET, 'HS256');
+        username = payload.username;
+    } catch (err) {
+        return c.json({ message: 'Invalid token' }, 401);
+    }
     const newGameId = await createNewTicTacToeGame(username)
 
 

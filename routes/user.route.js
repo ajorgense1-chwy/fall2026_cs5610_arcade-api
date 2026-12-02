@@ -35,7 +35,7 @@ app.post('/login', async function(context) {
     
 
     if(userDBData.password === password) {
-        const token = await sign({username: username, exp: Math.floor(Date.now() / 1000) + 60 * 600}, "banana2")
+        const token = await sign({username: username, exp: Math.floor(Date.now() / 1000) + 60 * 600}, process.env.JWT_SECRET, 'HS256')
         return context.json({ token }, 200);
 
         // const sessionId = await createNewSession(username)
